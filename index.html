@@ -85,7 +85,7 @@
   .amt-out{color:#ef4444;font-weight:600;}
   .amt-profit{color:#f59e0b;font-weight:600;}
   .empty{text-align:center;color:#64748b;padding:24px;font-size:14px;}
-  .scroll{max-height:480px;overflow-y:auto;border-radius:8px;}
+  .scroll{max-height:520px;overflow-y:auto;border-radius:8px;}
 
   .pct-wrap{display:flex;align-items:center;gap:8px;min-width:110px;}
   .pct-bar{flex:1;height:6px;background:#334155;border-radius:999px;overflow:hidden;}
@@ -107,7 +107,6 @@
   .rate-reset:hover{color:#ef4444;background:rgba(239,68,68,.1);}
 
   .usd-cell{color:#3b82f6;font-weight:500;font-size:12px;}
-
   .sheet-badge{background:rgba(245,158,11,.15);color:#f59e0b;
     padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;}
 
@@ -149,6 +148,14 @@
     background:#f59e0b;margin-right:6px;animation:pulse 1s infinite;}
   .dirty-dot.clean{background:#22c55e;animation:none;}
 
+  .pager{display:flex;justify-content:center;align-items:center;gap:8px;
+    margin-top:14px;flex-wrap:wrap;}
+  .pager button{padding:6px 12px;border-radius:6px;border:1px solid #334155;
+    background:#0f172a;color:#e2e8f0;cursor:pointer;font-size:13px;}
+  .pager button:hover:not(:disabled){border-color:#3b82f6;color:#fff;}
+  .pager button:disabled{opacity:.4;cursor:not-allowed;}
+  .pager .page-info{font-size:12px;color:#94a3b8;margin:0 8px;}
+
   @media(max-width:600px){
     .kpi .value{font-size:18px;}
     th,td{padding:7px 6px;font-size:12px;}
@@ -174,41 +181,15 @@
     </div>
   </header>
 
-  <!-- KPI -->
   <div class="kpis">
-    <div class="kpi">
-      <div class="label">Tutors</div>
-      <div class="value blue" id="kpiTutors">0</div>
-      <div class="sub" id="kpiSheetLabel">—</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Total Recharge</div>
-      <div class="value green" id="kpiRecharge">0</div>
-      <div class="sub" id="kpiRechargeUsd">≈ $0</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Total Out Come</div>
-      <div class="value red" id="kpiOutcome">0</div>
-      <div class="sub" id="kpiOutcomeUsd">≈ $0</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Total Profit</div>
-      <div class="value yellow" id="kpiProfit">0</div>
-      <div class="sub" id="kpiProfitUsd">≈ $0</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Avg Completion</div>
-      <div class="value blue" id="kpiAvgPct">0%</div>
-      <div class="sub">(Old+Today)÷V3 ပျမ်းမျှ</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Total Done / V3</div>
-      <div class="value green" id="kpiDoneV3">0 / 0</div>
-      <div class="sub" id="kpiDoneV3Pct">0%</div>
-    </div>
+    <div class="kpi"><div class="label">Tutors</div><div class="value blue" id="kpiTutors">0</div><div class="sub" id="kpiSheetLabel">—</div></div>
+    <div class="kpi"><div class="label">Total Recharge</div><div class="value green" id="kpiRecharge">0</div><div class="sub" id="kpiRechargeUsd">≈ $0</div></div>
+    <div class="kpi"><div class="label">Total Out Come</div><div class="value red" id="kpiOutcome">0</div><div class="sub" id="kpiOutcomeUsd">≈ $0</div></div>
+    <div class="kpi"><div class="label">Total Profit</div><div class="value yellow" id="kpiProfit">0</div><div class="sub" id="kpiProfitUsd">≈ $0</div></div>
+    <div class="kpi"><div class="label">Avg Completion</div><div class="value blue" id="kpiAvgPct">0%</div><div class="sub">(Old+Today)÷V3 ပျမ်းမျှ</div></div>
+    <div class="kpi"><div class="label">Total Done / V3</div><div class="value green" id="kpiDoneV3">0 / 0</div><div class="sub" id="kpiDoneV3Pct">0%</div></div>
   </div>
 
-  <!-- Save bar -->
   <div class="save-bar">
     <div class="info">
       <span class="dirty-dot clean" id="dirtyDot"></span>
@@ -217,16 +198,14 @@
     <button class="btn btn-save" id="saveBtn" onclick="saveToSheet()">💾 Save to Google Sheet</button>
   </div>
 
-  <!-- Sheet tabs -->
   <div class="sheet-tabs" id="sheetTabs"></div>
 
-  <!-- Toolbar -->
   <div class="toolbar">
     <input type="text" id="newSheetName" placeholder="Sheet နာမည်အသစ်..." style="flex:1;min-width:160px;" />
     <button class="btn btn-orange btn-sm" onclick="addSheet()">+ Sheet ထည့်</button>
     <button class="btn btn-green btn-sm" onclick="loadData()">🔄 Refresh</button>
-    <input type="text" id="search" placeholder="🔍 Tutor / Agent line ရှာ..." oninput="renderAll()" />
-    <select id="sortBy" onchange="renderAll()">
+    <input type="text" id="search" placeholder="🔍 Tutor / Agent line ရှာ..." oninput="resetAndRender()" />
+    <select id="sortBy" onchange="resetAndRender()">
       <option value="profit">Profit (မြင့်→နှိမ့်)</option>
       <option value="recharge">Recharge (မြင့်→နှိမ့်)</option>
       <option value="pct">Completion % (မြင့်→နှိမ့်)</option>
@@ -242,7 +221,6 @@
     </label>
   </div>
 
-  <!-- Table -->
   <div class="panel">
     <h2>📋 အသေးစိတ် ဇယား <small style="color:#64748b;font-weight:400;">— row ကို နှိပ်ရင် tutor အသေးစိတ်</small></h2>
     <div class="scroll">
@@ -260,9 +238,13 @@
         <tbody id="dataTable"></tbody>
       </table>
     </div>
+    <div class="pager" id="pager">
+      <button id="prevBtn" onclick="changePage(-1)">← Prev</button>
+      <span class="page-info" id="pageInfo">Page 1 / 1</span>
+      <button id="nextBtn" onclick="changePage(1)">Next →</button>
+    </div>
   </div>
 
-  <!-- Chart -->
   <div class="panel">
     <h2>📊 Tutor Profit နှိုင်းယှဉ်ချက် (MMK)</h2>
     <canvas id="profitChart"></canvas>
@@ -277,17 +259,18 @@
 
 <script>
 /* ============ CONFIG ============ */
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbw1M5YnO0g6r5pMnHcMdZ-Lxe09VlyzUT6hAGaYaMaUE2jiqpiPwRJoy05QrZ0sHxAe/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwt2h4xzdVSRqMohIma2i_RRz_sMBcKIRvjkHY6Z99e0-YIocD3sVQ1kx5vup920h_OPQ/exec";
 
 /* ============ STATE ============ */
 let tutors = [];
 let allSheets = [];
-let activeSheet = "all";
-let config = { sheets: [], defaultRate: 3500, tutorRates: {} };
+let activeSheet = null;
 let defaultRate = 3500;
 let tutorRates = {};
 let dirty = false;
 let autoTimer = null;
+let currentPage = 1;
+const PAGE_SIZE = 15;
 
 /* ============ HELPERS ============ */
 const $ = id => document.getElementById(id);
@@ -325,7 +308,7 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-/* ============ DIRTY STATE ============ */
+/* ============ DIRTY ============ */
 function markDirty() {
   dirty = true;
   $("dirtyDot").classList.remove("clean");
@@ -339,44 +322,41 @@ function markClean() {
 }
 
 /* ============ CONFIG EDIT ============ */
-function changeDefaultRate(v) {
-  const n = parseFloat(v);
+$("rateInput").addEventListener("change", e => {
+  const n = parseFloat(e.target.value);
   if (isNaN(n) || n <= 0) return;
-  defaultRate = n;
-  markDirty();
-  renderAll();
-}
-$("rateInput").addEventListener("change", e => changeDefaultRate(e.target.value));
-
+  defaultRate = n; markDirty(); renderAll();
+});
 function setTutorRate(name, value) {
   const v = parseFloat(value);
   const k = rateKey(name);
   if (isNaN(v) || v <= 0) delete tutorRates[k];
   else tutorRates[k] = v;
-  markDirty();
-  renderAll();
+  markDirty(); renderAll();
 }
 function resetTutorRate(name, ev) {
   if (ev) ev.stopPropagation();
   delete tutorRates[rateKey(name)];
-  markDirty();
-  renderAll();
+  markDirty(); renderAll();
 }
 
-/* ============ SHEET MANAGER ============ */
+/* ============ SHEET TABS ============ */
 function renderSheetTabs() {
   const wrap = $("sheetTabs");
-  let html = `<div class="sheet-tab ${activeSheet==='all'?'active':''}" onclick="selectSheet('all')">📚 All Sheets</div>`;
-  html += allSheets.map(name => `
+  if (!allSheets.length) {
+    wrap.innerHTML = `<div style="color:#64748b;font-size:13px;">Sheet မရှိသေးပါ</div>`;
+    return;
+  }
+  wrap.innerHTML = allSheets.map(name => `
     <div class="sheet-tab ${activeSheet===name?'active':''}" onclick="selectSheet('${name.replace(/'/g,"\\'")}')">
       📄 ${name}
       <span class="x" onclick="removeSheet('${name.replace(/'/g,"\\'")}', event)" title="ဖျက်">×</span>
     </div>
   `).join("");
-  wrap.innerHTML = html;
 }
 function selectSheet(name) {
   activeSheet = name;
+  currentPage = 1;
   renderSheetTabs();
   loadData();
 }
@@ -395,28 +375,23 @@ function removeSheet(name, ev) {
   if (ev) ev.stopPropagation();
   if (!confirm(`Sheet "${name}" ကို list ကနေ ဖျက်မှာ သေချာလား?`)) return;
   allSheets = allSheets.filter(n => n !== name);
-  if (activeSheet === name) activeSheet = "all";
+  if (activeSheet === name) activeSheet = allSheets[0] || null;
   markDirty();
   renderSheetTabs();
-  loadData();
+  if (activeSheet) loadData();
+  else { tutors = []; renderAll(); }
   toast(`Sheet "${name}" ဖျက်ပြီး — Save နှိပ်ပါ`);
 }
 
-/* ============ SAVE TO GOOGLE SHEET (doPost) ============ */
+/* ============ SAVE ============ */
 async function saveToSheet() {
   const btn = $("saveBtn");
-  btn.disabled = true;
-  btn.textContent = "⏳ သိမ်းနေသည်...";
+  btn.disabled = true; btn.textContent = "⏳ သိမ်းနေသည်...";
   try {
     const payload = {
       action: "saveConfig",
-      config: {
-        sheets: allSheets,
-        defaultRate: defaultRate,
-        tutorRates: tutorRates
-      }
+      config: { sheets: allSheets, defaultRate, tutorRates }
     };
-    // doPost ကို text/plain နဲ့ ပို့ (CORS preflight မလိုအောင်)
     const res = await fetch(SHEET_URL, {
       method: "POST",
       headers: {"Content-Type": "text/plain;charset=utf-8"},
@@ -427,35 +402,29 @@ async function saveToSheet() {
       markClean();
       toast("✅ Google Sheet ထဲ သိမ်းပြီး — လူအားလုံးဆီ sync");
       if (json.config) applyConfig(json.config);
-    } else {
-      throw new Error(json.error || "save failed");
-    }
+    } else throw new Error(json.error || "save failed");
   } catch (err) {
     console.error(err);
     toast("❌ မသိမ်းနိုင်ပါ — Apps Script deploy / URL စစ်ပါ");
   } finally {
-    btn.disabled = false;
-    btn.textContent = "💾 Save to Google Sheet";
+    btn.disabled = false; btn.textContent = "💾 Save to Google Sheet";
   }
 }
 
 function applyConfig(cfg) {
   if (!cfg) return;
-  if (Array.isArray(cfg.sheets) && cfg.sheets.length) {
-    allSheets = cfg.sheets.slice();
-  }
+  if (Array.isArray(cfg.sheets)) allSheets = cfg.sheets.slice();
   if (cfg.defaultRate) {
     defaultRate = cfg.defaultRate;
     $("rateInput").value = defaultRate;
   }
-  if (cfg.tutorRates) {
-    tutorRates = cfg.tutorRates;
-  }
+  if (cfg.tutorRates) tutorRates = cfg.tutorRates;
+  if (!activeSheet && allSheets.length) activeSheet = allSheets[0];
   renderSheetTabs();
   renderAll();
 }
 
-/* ============ JSONP FETCH ============ */
+/* ============ JSONP ============ */
 function jsonpLoad(sheet) {
   return new Promise((resolve, reject) => {
     const cb = "jsonp_cb_" + Date.now() + "_" + Math.floor(Math.random()*1000);
@@ -466,7 +435,7 @@ function jsonpLoad(sheet) {
     };
     const script = document.createElement("script");
     script.src = SHEET_URL + "?callback=" + cb +
-      "&sheet=" + encodeURIComponent(sheet) + "&t=" + Date.now();
+      "&sheet=" + encodeURIComponent(sheet || "") + "&t=" + Date.now();
     script.onerror = () => {
       reject(new Error("JSONP load failed"));
       delete window[cb];
@@ -476,36 +445,36 @@ function jsonpLoad(sheet) {
   });
 }
 
-async function loadData() {
-  $("liveDot").classList.remove("err");
-  $("liveText").textContent = "ရယူနေသည်...";
+async function loadData(silent) {
+  if (!silent) {
+    $("liveDot").classList.remove("err");
+    $("liveText").textContent = "ရယူနေသည်...";
+  }
   try {
-    const raw = await jsonpLoad(activeSheet);
+    const raw = await jsonpLoad(activeSheet || "");
+    if (raw.config) applyConfig(raw.config);
 
-    // config ကို server ကနေ ရလာရင် apply
-    if (raw.config) {
-      applyConfig(raw.config);
-    }
-    // sheet list — config + server merge
     const serverSheets = raw.sheets || [];
     const cfgSheets = (raw.config && raw.config.sheets) || [];
     allSheets = Array.from(new Set([...cfgSheets, ...serverSheets]))
       .filter(n => n !== "_Config");
 
+    if (!activeSheet && allSheets.length) activeSheet = allSheets[0];
+
     tutors = normalize(raw.data || raw);
+    currentPage = 1;
+
     $("liveDot").classList.remove("err");
     $("liveText").textContent = "Live · " + new Date().toLocaleTimeString("en-GB");
-    $("kpiSheetLabel").textContent = activeSheet === "all"
-      ? `sheets: ${allSheets.length}` : `sheet: ${activeSheet}`;
+    $("kpiSheetLabel").textContent = activeSheet ? `sheet: ${activeSheet}` : "—";
     renderSheetTabs();
     renderAll();
     markClean();
-    toast(`Data ရယူပြီး (${tutors.length} rows · ${activeSheet === "all" ? "all sheets" : activeSheet})`);
   } catch (err) {
     console.error(err);
     $("liveDot").classList.add("err");
     $("liveText").textContent = "Fetch error — Apps Script / sheet name စစ်ပါ";
-    toast("Fetch မအောင်မြင်ပါ");
+    if (!silent) toast("Fetch မအောင်မြင်ပါ");
   }
 }
 
@@ -523,7 +492,6 @@ function normalize(raw) {
       return "";
     };
     const num = v => parseFloat(String(v).replace(/[,%$]/g,"")) || 0;
-
     const v3 = num(g("V3","v3"));
     const oldDone = num(g("Old Done","OldDone","olddone"));
     const todayDone = num(g("Today done","TodayDone","todaydone"));
@@ -564,10 +532,19 @@ function getFiltered() {
   });
   return list;
 }
+function resetAndRender() { currentPage = 1; renderAll(); }
+
+/* ============ PAGINATION ============ */
+function changePage(delta) {
+  const list = getFiltered();
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
+  renderTable();
+}
 
 /* ============ KPIs ============ */
 function renderKPIs() {
-  const t = tutors;
+  const t = getFiltered();
   $("kpiTutors").textContent = t.length;
   const sum = k => t.reduce((s,x) => s + (x[k]||0), 0);
   const recharge = sum("recharge");
@@ -591,55 +568,65 @@ function renderKPIs() {
   $("kpiDoneV3Pct").textContent = overallPct.toFixed(2) + "%";
 }
 
-/* ============ TABLE ============ */
+/* ============ TABLE (paginated) ============ */
 function renderTable() {
   const list = getFiltered();
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageList = list.slice(start, start + PAGE_SIZE);
+
   const tbody = $("dataTable");
-  if (!list.length) {
+  if (!pageList.length) {
     tbody.innerHTML = `<tr><td colspan="16" class="empty">Data မရှိသေးပါ</td></tr>`;
-    return;
+  } else {
+    tbody.innerHTML = pageList.map(t => {
+      const pct = t.pct;
+      const w = Math.min(100, pct);
+      const custom = isCustomRate(t);
+      const rate = getRateFor(t);
+      const profitUsd = toUsd(t.profit, t);
+      return `
+      <tr onclick="showDetail('${t.no}','${t.sheet}')">
+        <td>${t.no}</td>
+        <td><span class="sheet-badge">${t.sheet || "—"}</span></td>
+        <td>${t.name}</td>
+        <td>${t.agent}</td>
+        <td>${fmt(t.v3)}</td>
+        <td class="amt-in">${fmt(t.recharge)}</td>
+        <td class="amt-out">${fmt(t.outcome)}</td>
+        <td class="amt-profit">${fmt(t.profit)}</td>
+        <td onclick="event.stopPropagation()">
+          <div class="rate-cell">
+            <input type="number" class="rate-input ${custom?'custom':''}"
+              value="${rate}" min="1"
+              onchange="setTutorRate('${t.name.replace(/'/g,"\\'")}', this.value)"
+              onclick="event.stopPropagation()"
+              title="${custom?'သီးသန့် rate':'default rate'}" />
+            ${custom ? `<button class="rate-reset" title="default သို့ပြန်ထား"
+              onclick="resetTutorRate('${t.name.replace(/'/g,"\\'")}', event)">↺</button>` : ''}
+          </div>
+        </td>
+        <td class="usd-cell">${fmtUsd(profitUsd)}</td>
+        <td>${t.first}</td>
+        <td>${t.second}</td>
+        <td>${t.oldDone}</td>
+        <td>${t.todayDone}</td>
+        <td>${fmt(t.totalDone)}</td>
+        <td>
+          <div class="pct-wrap">
+            <div class="pct-bar"><i style="width:${w}%"></i></div>
+            <div class="pct-txt ${pctClass(pct)}">${pct.toFixed(2)}%</div>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
   }
-  tbody.innerHTML = list.map(t => {
-    const pct = t.pct;
-    const w = Math.min(100, pct);
-    const custom = isCustomRate(t);
-    const rate = getRateFor(t);
-    const profitUsd = toUsd(t.profit, t);
-    return `
-    <tr onclick="showDetail('${t.no}','${t.sheet}')">
-      <td>${t.no}</td>
-      <td><span class="sheet-badge">${t.sheet || "—"}</span></td>
-      <td>${t.name}</td>
-      <td>${t.agent}</td>
-      <td>${fmt(t.v3)}</td>
-      <td class="amt-in">${fmt(t.recharge)}</td>
-      <td class="amt-out">${fmt(t.outcome)}</td>
-      <td class="amt-profit">${fmt(t.profit)}</td>
-      <td onclick="event.stopPropagation()">
-        <div class="rate-cell">
-          <input type="number" class="rate-input ${custom?'custom':''}"
-            value="${rate}" min="1"
-            onchange="setTutorRate('${t.name.replace(/'/g,"\\'")}', this.value)"
-            onclick="event.stopPropagation()"
-            title="${custom?'သီးသန့် rate':'default rate'}" />
-          ${custom ? `<button class="rate-reset" title="default သို့ပြန်ထား"
-            onclick="resetTutorRate('${t.name.replace(/'/g,"\\'")}', event)">↺</button>` : ''}
-        </div>
-      </td>
-      <td class="usd-cell">${fmtUsd(profitUsd)}</td>
-      <td>${t.first}</td>
-      <td>${t.second}</td>
-      <td>${t.oldDone}</td>
-      <td>${t.todayDone}</td>
-      <td>${fmt(t.totalDone)}</td>
-      <td>
-        <div class="pct-wrap">
-          <div class="pct-bar"><i style="width:${w}%"></i></div>
-          <div class="pct-txt ${pctClass(pct)}">${pct.toFixed(2)}%</div>
-        </div>
-      </td>
-    </tr>`;
-  }).join("");
+
+  $("pageInfo").textContent = `Page ${currentPage} / ${totalPages} (${list.length} rows)`;
+  $("prevBtn").disabled = currentPage <= 1;
+  $("nextBtn").disabled = currentPage >= totalPages;
 }
 
 /* ============ DETAIL MODAL ============ */
@@ -652,7 +639,6 @@ function showDetail(no, sheet) {
     <button class="close" onclick="closeModal()">×</button>
     <h3>${t.name}</h3>
     <div class="sub">🔗 ${t.agent} · V3: ${fmt(t.v3)} · 📄 ${t.sheet || "—"}</div>
-
     <div class="modal-rate-row">
       <label>1 USD =</label>
       <input type="number" id="modalRate" value="${rate}" min="1" />
@@ -663,7 +649,6 @@ function showDetail(no, sheet) {
         onclick="resetTutorRate('${t.name.replace(/'/g,"\\'")}', event); showDetail('${t.no}','${t.sheet}');">↺ Default (${fmt(defaultRate)})</button>` : ''}
       <span class="info">${custom ? '✅ သီးသန့် rate' : 'Default rate ကို သုံးနေသည်'}</span>
     </div>
-
     <div class="stat-grid">
       <div class="stat"><div class="k">Recharge (MMK)</div>
         <div class="v" style="color:#22c55e;">${fmt(t.recharge)}</div>
@@ -695,8 +680,7 @@ function drawProfitChart() {
   const c = $("profitChart");
   const dpr = window.devicePixelRatio || 1;
   const rect = c.getBoundingClientRect();
-  c.width = rect.width * dpr;
-  c.height = rect.height * dpr;
+  c.width = rect.width * dpr; c.height = rect.height * dpr;
   const ctx = c.getContext("2d");
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const w = rect.width, h = rect.height;
@@ -733,7 +717,6 @@ function drawProfitChart() {
     grad.addColorStop(1, "#22c55e");
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, barW, barH);
-
     ctx.save();
     ctx.translate(x + barW/2, h - 10);
     if (list.length > 8) ctx.rotate(-Math.PI/4);
@@ -748,7 +731,7 @@ function drawProfitChart() {
 function toggleAuto() {
   if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
   if ($("autoRefresh").checked) {
-    autoTimer = setInterval(() => { if (!dirty) loadData(); }, 30000);
+    autoTimer = setInterval(() => { if (!dirty) loadData(true); }, 30000);
     toast("Auto refresh 30s ဖွင့်ပြီး");
   }
 }
