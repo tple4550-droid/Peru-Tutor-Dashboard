@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutor Performance Monitor — Per-Tutor USD Rate</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif;}
+  body{background:#0f172a;color:#e2e8f0;padding:20px;min-height:100vh;}
+  .wrap{max-width:1500px;margin:0 auto;}
+
+  header{display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+  header h1{font-size:22px;}
+  .live{display:inline-flex;align-items:center;gap:8px;background:#1e293b;
+    padding:8px 14px;border-radius:999px;font-size:13px;color:#94a3b8;}
+  .dot{width:10px;height:10px;border-radius:50%;background:#22c55e;
+    animation:pulse 1.5s infinite;}
+  .dot.err{background:#ef4444;animation:none;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(1.3);}}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:12px;margin-bottom:18px;}
+  .kpi{background:#1e293b;border:1px solid #334155;border-radius:12px;
+    padding:14px;transition:transform .2s,border-color .2s;}
+  .kpi:hover{transform:translateY(-3px);border-color:#3b82f6;}
+  .kpi .label{font-size:11px;color:#94a3b8;text-transform:uppercase;
+    letter-spacing:.5px;margin-bottom:5px;}
+  .kpi .value{font-size:22px;font-weight:700;color:#f1f5f9;word-break:break-word;}
+  .kpi .value.green{color:#22c55e;}
+  .kpi .value.red{color:#ef4444;}
+  .kpi .value.blue{color:#3b82f6;}
+  .kpi .value.yellow{color:#f59e0b;}
+  .kpi .sub{font-size:11px;color:#64748b;margin-top:3px;}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    background:#1e293b;border:1px solid #334155;border-radius:12px;
+    padding:12px;margin-bottom:16px;}
+  .toolbar input,.toolbar select{padding:8px 12px;border-radius:8px;
+    border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:13px;
+    outline:none;}
+  .toolbar input:focus,.toolbar select:focus{border-color:#3b82f6;}
+  .toolbar input::placeholder{color:#64748b;}
+  .toolbar .rate-group{display:inline-flex;align-items:center;gap:6px;
+    background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px 10px;}
+  .toolbar .rate-group label{font-size:12px;color:#94a3b8;}
+
+  .btn{padding:9px 16px;border-radius:8px;border:none;cursor:pointer;
+    font-size:14px;font-weight:500;transition:.2s;}
+  .btn-primary{background:#3b82f6;color:#fff;}
+  .btn-primary:hover{background:#2563eb;}
+  .btn-green{background:#22c55e;color:#fff;}
+  .btn-green:hover{background:#16a34a;}
+  .btn-sm{padding:4px 10px;font-size:12px;}
+
+  .panel{background:#1e293b;border:1px solid #334155;border-radius:12px;
+    padding:18px;margin-bottom:16px;}
+  .panel h2{font-size:15px;margin-bottom:12px;color:#cbd5e1;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #334155;}
+  th{color:#94a3b8;font-weight:600;font-size:12px;text-transform:uppercase;
+    position:sticky;top:0;background:#1e293b;z-index:1;}
+  tbody tr{cursor:pointer;transition:background .15s;}
+  tbody tr:hover td{background:#0f172a;}
+  .amt-in{color:#22c55e;font-weight:600;}
+  .amt-out{color:#ef4444;font-weight:600;}
+  .amt-profit{color:#f59e0b;font-weight:600;}
+  .empty{text-align:center;color:#64748b;padding:24px;font-size:14px;}
+  .scroll{max-height:480px;overflow-y:auto;border-radius:8px;}
+
+  .pct-wrap{display:flex;align-items:center;gap:8px;min-width:110px;}
+  .pct-bar{flex:1;height:6px;background:#334155;border-radius:999px;overflow:hidden;}
+  .pct-bar > i{display:block;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,#3b82f6,#22c55e);transition:width .5s;}
+  .pct-txt{font-size:12px;color:#cbd5e1;min-width:52px;text-align:right;font-weight:600;}
+  .pct-txt.high{color:#22c55e;}
+  .pct-txt.mid{color:#f59e0b;}
+  .pct-txt.low{color:#ef4444;}
+
+  /* per-tutor rate input */
+  .rate-cell{display:flex;align-items:center;gap:4px;}
+  .rate-input{width:80px;padding:4px 6px;border-radius:6px;
+    border:1px solid #334155;background:#0f172a;color:#f59e0b;
+    font-size:12px;font-weight:600;outline:none;text-align:right;}
+  .rate-input:focus{border-color:#f59e0b;}
+  .rate-input.custom{border-color:#22c55e;color:#22c55e;}
+  .rate-reset{background:none;border:none;color:#64748b;cursor:pointer;
+    font-size:14px;padding:2px 4px;border-radius:4px;}
+  .rate-reset:hover{color:#ef4444;background:rgba(239,68,68,.1);}
+  .rate-default{font-size:11px;color:#64748b;}
+
+  .usd-cell{color:#3b82f6;font-weight:500;font-size:12px;}
+
+  canvas{width:100%;height:240px;display:block;background:#0f172a;
+    border-radius:8px;}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal-bg.show{display:flex;}
+  .modal{background:#1e293b;border:1px solid #334155;border-radius:14px;
+    max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;}
+  .modal h3{font-size:18px;margin-bottom:4px;}
+  .modal .sub{font-size:13px;color:#94a3b8;margin-bottom:16px;}
+  .modal .close{float:right;background:none;border:none;color:#94a3b8;
+    font-size:22px;cursor:pointer;line-height:1;}
+  .modal .close:hover{color:#ef4444;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .stat{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;}
+  .stat .k{font-size:11px;color:#94a3b8;text-transform:uppercase;}
+  .stat .v{font-size:18px;font-weight:700;color:#f1f5f9;margin-top:4px;}
+  .formula{font-size:12px;color:#64748b;margin-top:6px;}
+
+  .modal-rate-row{background:#0f172a;border:1px solid #334155;border-radius:10px;
+    padding:12px;margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .modal-rate-row label{font-size:12px;color:#94a3b8;}
+  .modal-rate-row input{width:110px;padding:7px 10px;border-radius:8px;
+    border:1px solid #334155;background:#1e293b;color:#f59e0b;
+    font-size:15px;font-weight:700;outline:none;}
+  .modal-rate-row input:focus{border-color:#f59e0b;}
+  .modal-rate-row .info{font-size:12px;color:#64748b;flex:1;min-width:150px;}
+
+  @media(max-width:600px){
+    .kpi .value{font-size:18px;}
+    th,td{padding:7px 6px;font-size:12px;}
+    body{padding:12px;}
+    .stat-grid{grid-template-columns:1fr;}
+    .rate-input{width:64px;}
+  }
+
+  .toast{position:fixed;bottom:20px;right:20px;background:#22c55e;color:#fff;
+    padding:12px 20px;border-radius:10px;font-size:14px;opacity:0;
+    transform:translateY(20px);transition:.3s;pointer-events:none;z-index:200;}
+  .toast.show{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>🎓 Tutor Performance Monitor</h1>
+    <div class="live">
+      <span class="dot" id="liveDot"></span>
+      <span id="liveText">Google Sheet မှ ရယူနေသည်...</span>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Tutors</div>
+      <div class="value blue" id="kpiTutors">0</div>
+      <div class="sub">Total Tutors</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Recharge</div>
+      <div class="value green" id="kpiRecharge">0</div>
+      <div class="sub" id="kpiRechargeUsd">≈ $0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Out Come</div>
+      <div class="value red" id="kpiOutcome">0</div>
+      <div class="sub" id="kpiOutcomeUsd">≈ $0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Profit</div>
+      <div class="value yellow" id="kpiProfit">0</div>
+      <div class="sub" id="kpiProfitUsd">≈ $0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Avg Completion</div>
+      <div class="value blue" id="kpiAvgPct">0%</div>
+      <div class="sub">(Old+Today)÷V3 AVG</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Done / V3</div>
+      <div class="value green" id="kpiDoneV3">0 / 0</div>
+      <div class="sub" id="kpiDoneV3Pct">0%</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="🔍 Tutor / Agent line ရှာ..." oninput="renderAll()" />
+    <select id="sortBy" onchange="renderAll()">
+      <option value="profit">Profit (High→low)</option>
+      <option value="recharge">Recharge (High→low)</option>
+      <option value="pct">Completion % (High→low)</option>
+      <option value="name">Tutor name (A→Z)</option>
+    </select>
+    <div class="rate-group">
+      <label>Default: 1 USD =</label>
+      <input type="number" id="rateInput" value="3500" style="width:90px;border:none;background:transparent;color:#f59e0b;font-weight:700;outline:none;" />
+      <label>PEN</label>
+      <button class="btn btn-primary btn-sm" onclick="saveRate()">Save</button>
+    </div>
+    <button class="btn btn-green btn-sm" onclick="loadData()">🔄 Refresh</button>
+    <label style="font-size:12px;color:#94a3b8;display:inline-flex;align-items:center;gap:6px;">
+      <input type="checkbox" id="autoRefresh" onchange="toggleAuto()" /> Auto 30s
+    </label>
+  </div>
+
+  <div class="panel">
+    <h2>Details table <small style="color:#64748b;font-weight:400;">— Click on the row to view tutor details · USD rate can be edited directly</small></h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th><th>Tutor</th><th>Agent line</th><th>V3</th>
+            <th>Recharge</th><th>Out Come</th><th>Profit</th>
+            <th>USD Rate (PEN)</th>
+            <th>Profit (USD)</th>
+            <th>1st</th><th>2nd</th><th>Old Done</th>
+            <th>Today done</th><th>Total done<br><small>(Old+Today)</small></th>
+            <th>Completion<br><small>((Old+Today)÷V3)</small></th>
+          </tr>
+        </thead>
+        <tbody id="dataTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📊 Tutor Profit Comparison (SOLES)</h2>
+    <canvas id="profitChart"></canvas>
+  </div>
+
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CONFIG ============ */
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbx5OHXctqr0gYDqAjDLwW8PtCNf14WkeA021xldRhDBrNhXVvmzvG1hHj7JzBnHZvGZ/exec";
+
+/* ============ STATE ============ */
+let tutors = [];
+let defaultRate = parseFloat(localStorage.getItem("tutor_default_rate") || "3500");
+let tutorRates = JSON.parse(localStorage.getItem("tutor_rates") || "{}"); // { tutorName: rate }
+let autoTimer = null;
+
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString("en-US", {maximumFractionDigits:2});
+const rateKey = name => name.trim().toLowerCase();
+
+function getRateFor(tutor) {
+  const k = rateKey(tutor.name);
+  return (tutorRates[k] !== undefined && tutorRates[k] > 0)
+    ? tutorRates[k] : defaultRate;
+}
+function isCustomRate(tutor) {
+  const k = rateKey(tutor.name);
+  return tutorRates[k] !== undefined && tutorRates[k] > 0;
+}
+function toUsd(pen, tutor) {
+  const r = getRateFor(tutor);
+  if (!r || r <= 0) return 0;
+  return pen / r;
+}
+const fmtUsd = v => "$" + Number(v || 0).toLocaleString("en-US", {maximumFractionDigits:2});
+
+function calcPct(totalDone, v3) {
+  if (!v3 || v3 <= 0) return 0;
+  return (totalDone / v3) * 100;
+}
+function pctClass(p) {
+  if (p >= 80) return "high";
+  if (p >= 50) return "mid";
+  return "low";
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function saveRates() {
+  localStorage.setItem("tutor_default_rate", defaultRate);
+  localStorage.setItem("tutor_rates", JSON.stringify(tutorRates));
+}
+
+/* ============ GLOBAL RATE ============ */
+$("rateInput").value = defaultRate;
+function saveRate() {
+  const v = parseFloat($("rateInput").value);
+  if (isNaN(v) || v <= 0) { alert("Rate မှန်ကန်စွာ ထည့်ပါ"); return; }
+  defaultRate = v;
+  saveRates();
+  renderAll();
+  toast("Default rate သိမ်းပြီး (" + fmt(defaultRate) + " PEN/USD)");
+}
+
+/* ============ PER-TUTOR RATE ============ */
+function setTutorRate(name, value) {
+  const v = parseFloat(value);
+  const k = rateKey(name);
+  if (isNaN(v) || v <= 0) {
+    delete tutorRates[k];
+  } else {
+    tutorRates[k] = v;
+  }
+  saveRates();
+  renderAll();
+  toast(v > 0 ? `${name} rate = ${fmt(v)} PEN/USD` : `${name} → default rate`);
+}
+function resetTutorRate(name, ev) {
+  if (ev) ev.stopPropagation();
+  delete tutorRates[rateKey(name)];
+  saveRates();
+  renderAll();
+  toast(`${name} → default rate (${fmt(defaultRate)})`);
+}
+
+/* ============ JSONP FETCH ============ */
+function jsonpLoad() {
+  return new Promise((resolve, reject) => {
+    const cb = "jsonp_cb_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+    window[cb] = (data) => {
+      resolve(data);
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+    const script = document.createElement("script");
+    script.src = SHEET_URL + "?callback=" + cb + "&t=" + Date.now();
+    script.onerror = () => {
+      reject(new Error("JSONP load failed"));
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+    document.body.appendChild(script);
+  });
+}
+
+async function loadData() {
+  $("liveDot").classList.remove("err");
+  $("liveText").textContent = "ရယူနေသည်...";
+  try {
+    const data = await jsonpLoad();
+    tutors = normalize(data);
+    $("liveDot").classList.remove("err");
+    $("liveText").textContent = "Live · " + new Date().toLocaleTimeString("en-GB");
+    renderAll();
+    toast("Data ရယူပြီး (" + tutors.length + " tutors)");
+  } catch (err) {
+    console.error(err);
+    $("liveDot").classList.add("err");
+    $("liveText").textContent = "Fetch error — Apps Script JSONP စစ်ပါ";
+    toast("Fetch မအောင်မြင်ပါ");
+  }
+}
+
+/* ============ NORMALIZE ============ */
+function normalize(raw) {
+  const arr = Array.isArray(raw) ? raw : (raw.data || raw.values || []);
+  return arr.map((r, i) => {
+    const g = (...keys) => {
+      for (const k of keys) {
+        if (r[k] !== undefined && r[k] !== null && r[k] !== "") return r[k];
+        const found = Object.keys(r).find(rk =>
+          rk.toLowerCase().replace(/\s+/g,"") === k.toLowerCase().replace(/\s+/g,""));
+        if (found && r[found] !== undefined && r[found] !== "") return r[found];
+      }
+      return "";
+    };
+    const num = v => parseFloat(String(v).replace(/[,%$]/g,"")) || 0;
+
+    const v3 = num(g("V3","v3"));
+    const oldDone = num(g("Old Done","OldDone","olddone"));
+    const todayDone = num(g("Today done","TodayDone","todaydone"));
+    const totalDone = oldDone + todayDone;
+    const pct = calcPct(totalDone, v3);
+
+    return {
+      no: g("No","no","id") || (i+1),
+      name: g("Tutor name","Tutor","tutorname","name") || "-",
+      agent: g("Agent line","Agentline","agent","line") || "-",
+      v3,
+      recharge: num(g("Recharge","recharge")),
+      outcome: num(g("Out Come","OutCome","outcome","Outcome","out")),
+      profit: num(g("Profit","profit")),
+      first: num(g("1st","first")),
+      second: num(g("2nd","second")),
+      oldDone, todayDone, totalDone, pct
+    };
+  }).filter(t => t.name && t.name !== "-");
+}
+
+/* ============ FILTER / SORT ============ */
+function getFiltered() {
+  const q = ($("search").value || "").toLowerCase();
+  const sortBy = $("sortBy").value;
+  let list = tutors.filter(t =>
+    !q || t.name.toLowerCase().includes(q) || t.agent.toLowerCase().includes(q));
+
+  list.sort((a,b) => {
+    if (sortBy === "profit") return b.profit - a.profit;
+    if (sortBy === "recharge") return b.recharge - a.recharge;
+    if (sortBy === "pct") return b.pct - a.pct;
+    if (sortBy === "name") return a.name.localeCompare(b.name);
+    return 0;
+  });
+  return list;
+}
+
+/* ============ KPIs ============ */
+function renderKPIs() {
+  const t = tutors;
+  $("kpiTutors").textContent = t.length;
+  const sum = k => t.reduce((s,x) => s + (x[k]||0), 0);
+  const recharge = sum("recharge");
+  const outcome = sum("outcome");
+  const profit = sum("profit");
+
+  const totalUsd = t.reduce((s,x) => s + toUsd(x.profit, x), 0);
+  const avgPct = t.length ? t.reduce((s,x) => s + x.pct, 0) / t.length : 0;
+  const totalDone = sum("totalDone");
+  const totalV3 = sum("v3");
+  const overallPct = calcPct(totalDone, totalV3);
+
+  $("kpiRecharge").textContent = fmt(recharge);
+  $("kpiRechargeUsd").textContent = "≈ " + fmtUsd(t.reduce((s,x) => s + toUsd(x.recharge, x), 0));
+  $("kpiOutcome").textContent = fmt(outcome);
+  $("kpiOutcomeUsd").textContent = "≈ " + fmtUsd(t.reduce((s,x) => s + toUsd(x.outcome, x), 0));
+  $("kpiProfit").textContent = fmt(profit);
+  $("kpiProfitUsd").textContent = "≈ " + fmtUsd(totalUsd);
+  $("kpiAvgPct").textContent = avgPct.toFixed(2) + "%";
+  $("kpiDoneV3").textContent = fmt(totalDone) + " / " + fmt(totalV3);
+  $("kpiDoneV3Pct").textContent = overallPct.toFixed(2) + "%";
+}
+
+/* ============ TABLE ============ */
+function renderTable() {
+  const list = getFiltered();
+  const tbody = $("dataTable");
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="15" class="empty">Data မရှိသေးပါ</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(t => {
+    const pct = t.pct;
+    const w = Math.min(100, pct);
+    const custom = isCustomRate(t);
+    const rate = getRateFor(t);
+    const profitUsd = toUsd(t.profit, t);
+    return `
+    <tr onclick="showDetail('${t.no}')">
+      <td>${t.no}</td>
+      <td>${t.name}</td>
+      <td>${t.agent}</td>
+      <td>${fmt(t.v3)}</td>
+      <td class="amt-in">${fmt(t.recharge)}</td>
+      <td class="amt-out">${fmt(t.outcome)}</td>
+      <td class="amt-profit">${fmt(t.profit)}</td>
+      <td onclick="event.stopPropagation()">
+        <div class="rate-cell">
+          <input type="number" class="rate-input ${custom?'custom':''}"
+            value="${rate}" min="1"
+            onchange="setTutorRate('${t.name.replace(/'/g,"\\'")}', this.value)"
+            onclick="event.stopPropagation()"
+            title="${custom?'သီးသန့် rate':'default rate'}" />
+          ${custom ? `<button class="rate-reset" title="default သို့ပြန်ထား"
+            onclick="resetTutorRate('${t.name.replace(/'/g,"\\'")}', event)">↺</button>` : ''}
+        </div>
+      </td>
+      <td class="usd-cell">${fmtUsd(profitUsd)}</td>
+      <td>${t.first}</td>
+      <td>${t.second}</td>
+      <td>${t.oldDone}</td>
+      <td>${t.todayDone}</td>
+      <td>${fmt(t.totalDone)}</td>
+      <td>
+        <div class="pct-wrap">
+          <div class="pct-bar"><i style="width:${w}%"></i></div>
+          <div class="pct-txt ${pctClass(pct)}">${pct.toFixed(2)}%</div>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+/* ============ DETAIL MODAL ============ */
+function showDetail(no) {
+  const t = tutors.find(x => String(x.no) === String(no));
+  if (!t) return;
+  const custom = isCustomRate(t);
+  const rate = getRateFor(t);
+  $("modalContent").innerHTML = `
+    <button class="close" onclick="closeModal()">×</button>
+    <h3>${t.name}</h3>
+    <div class="sub">🔗 ${t.agent} · V3: ${fmt(t.v3)}</div>
+
+    <div class="modal-rate-row">
+      <label>1 USD =</label>
+      <input type="number" id="modalRate" value="${rate}" min="1" />
+      <label>PEN</label>
+      <button class="btn btn-primary btn-sm"
+        onclick="setTutorRate('${t.name.replace(/'/g,"\\'")}', document.getElementById('modalRate').value); showDetail('${t.no}');">Save</button>
+      ${custom ? `<button class="btn btn-sm" style="background:#334155;color:#e2e8f0;"
+        onclick="resetTutorRate('${t.name.replace(/'/g,"\\'")}', event); showDetail('${t.no}');">↺ Default (${fmt(defaultRate)})</button>` : ''}
+      <span class="info">${custom ? '✅ Private rate' : 'Default rate is being used'}</span>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="k">Recharge (PEN)</div>
+        <div class="v" style="color:#22c55e;">${fmt(t.recharge)}</div>
+        <div style="font-size:12px;color:#64748b;">${fmtUsd(toUsd(t.recharge, t))}</div></div>
+      <div class="stat"><div class="k">Out Come (PEN)</div>
+        <div class="v" style="color:#ef4444;">${fmt(t.outcome)}</div>
+        <div style="font-size:12px;color:#64748b;">${fmtUsd(toUsd(t.outcome, t))}</div></div>
+      <div class="stat"><div class="k">Profit (PEN)</div>
+        <div class="v" style="color:#f59e0b;">${fmt(t.profit)}</div>
+        <div style="font-size:12px;color:#64748b;">${fmtUsd(toUsd(t.profit, t))}</div></div>
+      <div class="stat"><div class="k">Completion</div>
+        <div class="v" style="color:#3b82f6;">${t.pct.toFixed(2)}%</div>
+        <div class="formula">(${t.oldDone} + ${t.todayDone}) ÷ ${fmt(t.v3)} × 100</div></div>
+      <div class="stat"><div class="k">1st</div><div class="v">${t.first}</div></div>
+      <div class="stat"><div class="k">2nd</div><div class="v">${t.second}</div></div>
+      <div class="stat"><div class="k">Old Done</div><div class="v">${t.oldDone}</div></div>
+      <div class="stat"><div class="k">Today Done</div><div class="v">${t.todayDone}</div></div>
+      <div class="stat"><div class="k">Total Done</div><div class="v">${fmt(t.totalDone)}</div>
+        <div class="formula">Old + Today</div></div>
+      <div class="stat"><div class="k">V3</div><div class="v">${fmt(t.v3)}</div></div>
+    </div>
+  `;
+  $("modalBg").classList.add("show");
+}
+function closeModal() { $("modalBg").classList.remove("show"); }
+
+/* ============ CHART ============ */
+function drawProfitChart() {
+  const c = $("profitChart");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = c.getBoundingClientRect();
+  c.width = rect.width * dpr;
+  c.height = rect.height * dpr;
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0,0,w,h);
+
+  const list = getFiltered().slice(0, 12);
+  if (!list.length) {
+    ctx.fillStyle = "#64748b"; ctx.font = "14px Segoe UI";
+    ctx.textAlign = "center"; ctx.fillText("Data မရှိသေးပါ", w/2, h/2);
+    return;
+  }
+  const values = list.map(t => t.profit);
+  const max = Math.max(...values, 1);
+  const padL = 60, padR = 15, padT = 15, padB = 45;
+  const chartW = w - padL - padR;
+  const chartH = h - padT - padB;
+  const gap = chartW / values.length;
+  const barW = Math.max(8, gap * 0.6);
+
+  ctx.strokeStyle = "#334155";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (chartH/4)*i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w-padR, y); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "right";
+    ctx.fillText(fmt(max - max/4*i), padL - 6, y + 3);
+  }
+
+  values.forEach((v, i) => {
+    const x = padL + i * gap + (gap - barW)/2;
+    const barH = (v / max) * chartH;
+    const y = padT + chartH - barH;
+    const grad = ctx.createLinearGradient(0, y, 0, padT + chartH);
+    grad.addColorStop(0, "#3b82f6");
+    grad.addColorStop(1, "#22c55e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, barW, barH);
+
+    ctx.save();
+    ctx.translate(x + barW/2, h - 10);
+    if (list.length > 8) ctx.rotate(-Math.PI/4);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "10px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(list[i].name.slice(0,10), 0, 0);
+    ctx.restore();
+  });
+}
+
+/* ============ AUTO REFRESH ============ */
+function toggleAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  if ($("autoRefresh").checked) {
+    autoTimer = setInterval(loadData, 30000);
+    toast("Auto refresh 30s ဖွင့်ပြီး");
+  }
+}
+
+/* ============ RENDER ALL ============ */
+function renderAll() {
+  renderKPIs();
+  renderTable();
+  drawProfitChart();
+}
+
+/* ============ INIT ============ */
+loadData();
+window.addEventListener("resize", drawProfitChart);
+</script>
+</body>
+</html>
