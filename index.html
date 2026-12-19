@@ -156,6 +156,11 @@
   .pager button:disabled{opacity:.4;cursor:not-allowed;}
   .pager .page-info{font-size:12px;color:#94a3b8;margin:0 8px;}
 
+  /* Empty prompt */
+  .no-sheet{prompt:1;text-align:center;padding:60px 20px;color:#64748b;}
+  .no-sheet h3{font-size:18px;margin-bottom:10px;color:#94a3b8;}
+  .no-sheet p{font-size:14px;}
+
   @media(max-width:600px){
     .kpi .value{font-size:18px;}
     th,td{padding:7px 6px;font-size:12px;}
@@ -203,7 +208,7 @@
   <div class="toolbar">
     <input type="text" id="newSheetName" placeholder="Sheet နာမည်အသစ်..." style="flex:1;min-width:160px;" />
     <button class="btn btn-orange btn-sm" onclick="addSheet()">+ Sheet ထည့်</button>
-    <button class="btn btn-green btn-sm" onclick="loadData()">🔄 Refresh</button>
+    <button class="btn btn-green btn-sm" onclick="loadConfigOnly()">🔄 Refresh</button>
     <input type="text" id="search" placeholder="🔍 Tutor / Agent line ရှာ..." oninput="resetAndRender()" />
     <select id="sortBy" onchange="resetAndRender()">
       <option value="profit">Profit (မြင့်→နှိမ့်)</option>
@@ -223,29 +228,39 @@
 
   <div class="panel">
     <h2>📋 အသေးစိတ် ဇယား <small style="color:#64748b;font-weight:400;">— row ကို နှိပ်ရင် tutor အသေးစိတ်</small></h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>No</th><th>Sheet</th><th>Tutor</th><th>Agent line</th><th>V3</th>
-            <th>Recharge</th><th>Out Come</th><th>Profit</th>
-            <th>USD Rate (MMK)</th><th>Profit (USD)</th>
-            <th>1st</th><th>2nd</th><th>Old Done</th>
-            <th>Today done</th><th>Total done<br><small>(Old+Today)</small></th>
-            <th>Completion<br><small>((Old+Today)÷V3)</small></th>
-          </tr>
-        </thead>
-        <tbody id="dataTable"></tbody>
-      </table>
+
+    <!-- Empty prompt: sheet မရွေးရသေးရင် -->
+    <div class="no-sheet" id="noSheetPrompt">
+      <h3>📄 Sheet တစ်ခုကို ရွေးပါ</h3>
+      <p>အပေါ်က sheet tab ကို နှိပ်ပြီး data ကြည့်ပါ</p>
     </div>
-    <div class="pager" id="pager">
-      <button id="prevBtn" onclick="changePage(-1)">← Prev</button>
-      <span class="page-info" id="pageInfo">Page 1 / 1</span>
-      <button id="nextBtn" onclick="changePage(1)">Next →</button>
+
+    <!-- Data table: sheet ရွေးပြီးမှ ပြမယ် -->
+    <div id="dataWrap" style="display:none;">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Sheet</th><th>Tutor</th><th>Agent line</th><th>V3</th>
+              <th>Recharge</th><th>Out Come</th><th>Profit</th>
+              <th>USD Rate (MMK)</th><th>Profit (USD)</th>
+              <th>1st</th><th>2nd</th><th>Old Done</th>
+              <th>Today done</th><th>Total done<br><small>(Old+Today)</small></th>
+              <th>Completion<br><small>((Old+Today)÷V3)</small></th>
+            </tr>
+          </thead>
+          <tbody id="dataTable"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager">
+        <button id="prevBtn" onclick="changePage(-1)">← Prev</button>
+        <span class="page-info" id="pageInfo">Page 1 / 1</span>
+        <button id="nextBtn" onclick="changePage(1)">Next →</button>
+      </div>
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="chartPanel" style="display:none;">
     <h2>📊 Tutor Profit နှိုင်းယှဉ်ချက် (MMK)</h2>
     <canvas id="profitChart"></canvas>
   </div>
@@ -264,7 +279,7 @@ const SHEET_URL = "https://script.google.com/macros/s/AKfycbwt2h4xzdVSRqMohIma2i
 /* ============ STATE ============ */
 let tutors = [];
 let allSheets = [];
-let activeSheet = null;
+let activeSheet = null;           // null = မရွေးရသေး → data ဗလာ
 let defaultRate = 3500;
 let tutorRates = {};
 let dirty = false;
@@ -276,6 +291,12 @@ const PAGE_SIZE = 15;
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString("en-US", {maximumFractionDigits:2});
 const rateKey = name => name.trim().toLowerCase();
+
+function isIgnoredSheet(name) {
+  if (!name) return true;
+  const lower = String(name).trim().toLowerCase();
+  return lower === "sheet1" || lower === "_config";
+}
 
 function getRateFor(tutor) {
   const k = rateKey(tutor.name);
@@ -343,11 +364,13 @@ function resetTutorRate(name, ev) {
 /* ============ SHEET TABS ============ */
 function renderSheetTabs() {
   const wrap = $("sheetTabs");
-  if (!allSheets.length) {
-    wrap.innerHTML = `<div style="color:#64748b;font-size:13px;">Sheet မရှိသေးပါ</div>`;
+  // Sheet1 / _Config လုံးဝမပြ
+  const visible = allSheets.filter(n => !isIgnoredSheet(n));
+  if (!visible.length) {
+    wrap.innerHTML = `<div style="color:#64748b;font-size:13px;">Sheet မရှိသေးပါ — အပေါ်က "+ Sheet ထည့်" နှိပ်ပြီး ထည့်ပါ</div>`;
     return;
   }
-  wrap.innerHTML = allSheets.map(name => `
+  wrap.innerHTML = visible.map(name => `
     <div class="sheet-tab ${activeSheet===name?'active':''}" onclick="selectSheet('${name.replace(/'/g,"\\'")}')">
       📄 ${name}
       <span class="x" onclick="removeSheet('${name.replace(/'/g,"\\'")}', event)" title="ဖျက်">×</span>
@@ -355,14 +378,16 @@ function renderSheetTabs() {
   `).join("");
 }
 function selectSheet(name) {
+  if (isIgnoredSheet(name)) return;
   activeSheet = name;
   currentPage = 1;
   renderSheetTabs();
-  loadData();
+  loadSheetData(name);
 }
 function addSheet() {
   const name = $("newSheetName").value.trim();
   if (!name) { alert("Sheet နာမည် ထည့်ပါ"); return; }
+  if (isIgnoredSheet(name)) { alert("Sheet1 / _Config ကို မထည့်ရပါ"); return; }
   if (allSheets.includes(name)) { alert("ဒီ sheet နာမည် ရှိပြီးသား"); return; }
   allSheets.push(name);
   $("newSheetName").value = "";
@@ -375,11 +400,13 @@ function removeSheet(name, ev) {
   if (ev) ev.stopPropagation();
   if (!confirm(`Sheet "${name}" ကို list ကနေ ဖျက်မှာ သေချာလား?`)) return;
   allSheets = allSheets.filter(n => n !== name);
-  if (activeSheet === name) activeSheet = allSheets[0] || null;
+  if (activeSheet === name) {
+    activeSheet = null;
+    tutors = [];
+  }
   markDirty();
   renderSheetTabs();
-  if (activeSheet) loadData();
-  else { tutors = []; renderAll(); }
+  renderAll();
   toast(`Sheet "${name}" ဖျက်ပြီး — Save နှိပ်ပါ`);
 }
 
@@ -388,9 +415,10 @@ async function saveToSheet() {
   const btn = $("saveBtn");
   btn.disabled = true; btn.textContent = "⏳ သိမ်းနေသည်...";
   try {
+    const cleanSheets = allSheets.filter(n => !isIgnoredSheet(n));
     const payload = {
       action: "saveConfig",
-      config: { sheets: allSheets, defaultRate, tutorRates }
+      config: { sheets: cleanSheets, defaultRate, tutorRates }
     };
     const res = await fetch(SHEET_URL, {
       method: "POST",
@@ -413,13 +441,15 @@ async function saveToSheet() {
 
 function applyConfig(cfg) {
   if (!cfg) return;
-  if (Array.isArray(cfg.sheets)) allSheets = cfg.sheets.slice();
+  if (Array.isArray(cfg.sheets)) {
+    allSheets = cfg.sheets.filter(n => !isIgnoredSheet(n));
+  }
   if (cfg.defaultRate) {
     defaultRate = cfg.defaultRate;
     $("rateInput").value = defaultRate;
   }
   if (cfg.tutorRates) tutorRates = cfg.tutorRates;
-  if (!activeSheet && allSheets.length) activeSheet = allSheets[0];
+  if (activeSheet && !allSheets.includes(activeSheet)) activeSheet = null;
   renderSheetTabs();
   renderAll();
 }
@@ -434,8 +464,9 @@ function jsonpLoad(sheet) {
       if (script.parentNode) script.parentNode.removeChild(script);
     };
     const script = document.createElement("script");
-    script.src = SHEET_URL + "?callback=" + cb +
-      "&sheet=" + encodeURIComponent(sheet || "") + "&t=" + Date.now();
+    let url = SHEET_URL + "?callback=" + cb + "&t=" + Date.now();
+    if (sheet) url += "&sheet=" + encodeURIComponent(sheet);
+    script.src = url;
     script.onerror = () => {
       reject(new Error("JSONP load failed"));
       delete window[cb];
@@ -445,35 +476,63 @@ function jsonpLoad(sheet) {
   });
 }
 
-async function loadData(silent) {
-  if (!silent) {
-    $("liveDot").classList.remove("err");
-    $("liveText").textContent = "ရယူနေသည်...";
-  }
+/* ============ CONFIG ONLY (page ဖွင့်တာနဲ့ sheet tabs ပေါ်ဖို့) ============ */
+async function loadConfigOnly() {
+  $("liveDot").classList.remove("err");
+  $("liveText").textContent = "ရယူနေသည်...";
   try {
-    const raw = await jsonpLoad(activeSheet || "");
+    // sheet param မပေး → server က sheets + config ပြန်
+    const raw = await jsonpLoad("");
     if (raw.config) applyConfig(raw.config);
 
-    const serverSheets = raw.sheets || [];
+    const serverSheets = (raw.sheets || []).filter(n => !isIgnoredSheet(n));
     const cfgSheets = (raw.config && raw.config.sheets) || [];
     allSheets = Array.from(new Set([...cfgSheets, ...serverSheets]))
-      .filter(n => n !== "_Config");
+      .filter(n => !isIgnoredSheet(n));
 
-    if (!activeSheet && allSheets.length) activeSheet = allSheets[0];
+    // active sheet မရှိရင် ဗလာထား — user နှိပ်မှ ပြမယ်
+    if (activeSheet && !allSheets.includes(activeSheet)) activeSheet = null;
 
-    tutors = normalize(raw.data || raw);
+    $("liveDot").classList.remove("err");
+    $("liveText").textContent = "Live · " + new Date().toLocaleTimeString("en-GB");
+    renderSheetTabs();
+    markClean();
+
+    // activeSheet ရှိရင်ပဲ data fetch
+    if (activeSheet) await loadSheetData(activeSheet, true);
+    else { tutors = []; renderAll(); }
+  } catch (err) {
+    console.error(err);
+    $("liveDot").classList.add("err");
+    $("liveText").textContent = "Fetch error — Apps Script / sheet name စစ်ပါ";
+    toast("Fetch မအောင်မြင်ပါ");
+  }
+}
+
+/* ============ SHEET DATA ============ */
+async function loadSheetData(sheetName, silent) {
+  if (!sheetName) { tutors = []; renderAll(); return; }
+  if (!silent) {
+    $("liveDot").classList.remove("err");
+    $("liveText").textContent = `"${sheetName}" ရယူနေသည်...`;
+  }
+  try {
+    const raw = await jsonpLoad(sheetName);
+    if (raw.config) applyConfig(raw.config);
+
+    // sheet param ပေးထားလို့ server က အဲဒီ sheet data ပဲ ပြန်မယ်
+    tutors = normalize(raw.data || raw).filter(t => t.sheet === sheetName || !t.sheet);
     currentPage = 1;
 
     $("liveDot").classList.remove("err");
     $("liveText").textContent = "Live · " + new Date().toLocaleTimeString("en-GB");
-    $("kpiSheetLabel").textContent = activeSheet ? `sheet: ${activeSheet}` : "—";
-    renderSheetTabs();
+    $("kpiSheetLabel").textContent = `sheet: ${sheetName}`;
     renderAll();
     markClean();
   } catch (err) {
     console.error(err);
     $("liveDot").classList.add("err");
-    $("liveText").textContent = "Fetch error — Apps Script / sheet name စစ်ပါ";
+    $("liveText").textContent = "Fetch error";
     if (!silent) toast("Fetch မအောင်မြင်ပါ");
   }
 }
@@ -520,8 +579,7 @@ function getFiltered() {
   const sortBy = $("sortBy").value;
   let list = tutors.filter(t =>
     !q || t.name.toLowerCase().includes(q) ||
-    t.agent.toLowerCase().includes(q) ||
-    t.sheet.toLowerCase().includes(q));
+    t.agent.toLowerCase().includes(q));
 
   list.sort((a,b) => {
     if (sortBy === "profit") return b.profit - a.profit;
@@ -570,6 +628,17 @@ function renderKPIs() {
 
 /* ============ TABLE (paginated) ============ */
 function renderTable() {
+  // active sheet မရှိရင် prompt ပဲပြ
+  if (!activeSheet) {
+    $("noSheetPrompt").style.display = "block";
+    $("dataWrap").style.display = "none";
+    $("chartPanel").style.display = "none";
+    return;
+  }
+  $("noSheetPrompt").style.display = "none";
+  $("dataWrap").style.display = "block";
+  $("chartPanel").style.display = "block";
+
   const list = getFiltered();
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   if (currentPage > totalPages) currentPage = totalPages;
@@ -579,7 +648,7 @@ function renderTable() {
 
   const tbody = $("dataTable");
   if (!pageList.length) {
-    tbody.innerHTML = `<tr><td colspan="16" class="empty">Data မရှိသေးပါ</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="16" class="empty">Sheet "${activeSheet}" မှာ data မရှိသေးပါ</td></tr>`;
   } else {
     tbody.innerHTML = pageList.map(t => {
       const pct = t.pct;
@@ -590,7 +659,7 @@ function renderTable() {
       return `
       <tr onclick="showDetail('${t.no}','${t.sheet}')">
         <td>${t.no}</td>
-        <td><span class="sheet-badge">${t.sheet || "—"}</span></td>
+        <td><span class="sheet-badge">${t.sheet || activeSheet}</span></td>
         <td>${t.name}</td>
         <td>${t.agent}</td>
         <td>${fmt(t.v3)}</td>
@@ -638,7 +707,7 @@ function showDetail(no, sheet) {
   $("modalContent").innerHTML = `
     <button class="close" onclick="closeModal()">×</button>
     <h3>${t.name}</h3>
-    <div class="sub">🔗 ${t.agent} · V3: ${fmt(t.v3)} · 📄 ${t.sheet || "—"}</div>
+    <div class="sub">🔗 ${t.agent} · V3: ${fmt(t.v3)} · 📄 ${t.sheet || activeSheet || "—"}</div>
     <div class="modal-rate-row">
       <label>1 USD =</label>
       <input type="number" id="modalRate" value="${rate}" min="1" />
@@ -678,8 +747,10 @@ function closeModal() { $("modalBg").classList.remove("show"); }
 /* ============ CHART ============ */
 function drawProfitChart() {
   const c = $("profitChart");
+  if (!c) return;
   const dpr = window.devicePixelRatio || 1;
   const rect = c.getBoundingClientRect();
+  if (rect.width === 0) return;
   c.width = rect.width * dpr; c.height = rect.height * dpr;
   const ctx = c.getContext("2d");
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -731,7 +802,11 @@ function drawProfitChart() {
 function toggleAuto() {
   if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
   if ($("autoRefresh").checked) {
-    autoTimer = setInterval(() => { if (!dirty) loadData(true); }, 30000);
+    autoTimer = setInterval(() => {
+      if (dirty) return;
+      if (activeSheet) loadSheetData(activeSheet, true);
+      else loadConfigOnly();
+    }, 30000);
     toast("Auto refresh 30s ဖွင့်ပြီး");
   }
 }
@@ -740,12 +815,12 @@ function toggleAuto() {
 function renderAll() {
   renderKPIs();
   renderTable();
-  drawProfitChart();
+  if (activeSheet) drawProfitChart();
 }
 
 /* ============ INIT ============ */
-loadData();
-window.addEventListener("resize", drawProfitChart);
+loadConfigOnly();   // page ဖွင့်တာနဲ့ sheet tabs ပဲ ပေါ် — data မပြ
+window.addEventListener("resize", () => { if (activeSheet) drawProfitChart(); });
 </script>
 </body>
 </html>
